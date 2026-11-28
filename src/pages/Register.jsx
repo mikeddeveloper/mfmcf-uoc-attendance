@@ -3,13 +3,20 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   User, Phone, Building2, GraduationCap, Calendar,
   ChevronLeft, Copy, CheckCircle2, ArrowRight, Layers, MapPin,
+  BookOpen, HeartHandshake, Music, ChevronDown, Check,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
 
-const CHURCH_DEPTS = [
-  'Choir / Music Team', 'Ushers', 'Media & Technical', 'Prayer Unit',
-  'Evangelism & Outreach', 'Follow Up', 'Protocol', 'Drama & Creative Arts',
-  'Welfare & Finance', 'Bible Study', 'Workers in Training', 'General Member',
+const CHURCH_DEPT_GROUPS = [
+  { name: 'Worship & Creative', icon: Music, departments: [
+    'Choir / Music Team', 'Media & Technical', 'Drama & Creative Arts',
+  ] },
+  { name: 'Discipleship & Outreach', icon: BookOpen, departments: [
+    'Bible Study', 'Prayer Unit', 'Evangelism & Outreach', 'Follow Up',
+  ] },
+  { name: 'Service & Membership', icon: HeartHandshake, departments: [
+    'Ushers', 'Protocol', 'Welfare & Finance', 'Workers in Training', 'General Member',
+  ] },
 ]
 const SCHOOL_COURSES = [
   {
@@ -291,22 +298,46 @@ export default function Register() {
                 <Building2 size={12} /> Church Details
               </div>
 
-              <fieldset className="department-picker" aria-describedby="church-dept-help">
-                <legend className="field-label">Church Departments</legend>
-                <p id="church-dept-help" className="department-help">Select all that apply.</p>
-                <div className="department-options">
-                  {CHURCH_DEPTS.map(dept => (
-                    <label key={dept} className="department-option">
-                      <input
-                        type="checkbox"
-                        checked={churchDepts.includes(dept)}
-                        onChange={e => toggleChurchDept(dept, e.target.checked)}
-                      />
-                      {dept}
-                    </label>
+              <details className="department-picker">
+                <summary className="department-trigger">
+                  <span className="department-emblem"><Building2 size={20} aria-hidden="true" /></span>
+                  <span className="department-trigger-copy">
+                    <strong>Church departments</strong>
+                    <span>{churchDepts.length ? `${churchDepts.length} selected` : 'Select all that apply'}</span>
+                  </span>
+                  <ChevronDown className="department-chevron" size={18} aria-hidden="true" />
+                </summary>
+                <div className="department-panel">
+                  {CHURCH_DEPT_GROUPS.map(({ name, icon: Icon, departments }) => (
+                    <fieldset key={name} className="department-group">
+                      <legend><Icon size={14} aria-hidden="true" /> {name}</legend>
+                      <div className="department-options">
+                        {departments.map(dept => (
+                          <label key={dept} className="department-option">
+                            <input
+                              type="checkbox"
+                              checked={churchDepts.includes(dept)}
+                              onChange={e => toggleChurchDept(dept, e.target.checked)}
+                            />
+                            <span className="department-tick" aria-hidden="true"><Check size={12} /></span>
+                            {dept}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
                   ))}
+                  <button type="button" className="department-done" onClick={e => {
+                    const picker = e.currentTarget.closest('details')
+                    picker.open = false
+                    picker.querySelector('summary').focus()
+                  }}>Done <Check size={15} aria-hidden="true" /></button>
                 </div>
-              </fieldset>
+              </details>
+              {churchDepts.length > 0 && (
+                <ul className="department-tags" aria-label="Selected church departments">
+                  {churchDepts.map(dept => <li key={dept}>{dept}</li>)}
+                </ul>
+              )}
             </div>
 
             {/* ─ Academic ─ */}
