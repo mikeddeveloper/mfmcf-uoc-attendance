@@ -545,6 +545,12 @@ input, select { font-family: inherit; }
 }
 .bare-input, .bare-select { padding-left: 1rem; }
 
+.birthday-field { min-width: 0; border: 0; }
+.birthday-selects {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: .4rem;
+}
+.birthday-selects .bare-select { appearance: auto; padding: 0 .35rem; }
+
 .input-wrap input:focus,
 .input-wrap select:focus,
 .bare-input:focus,

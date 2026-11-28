@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  User, Phone, Building2, GraduationCap, Calendar,
+  User, Phone, Building2, GraduationCap,
   ChevronLeft, Copy, CheckCircle2, ArrowRight, Layers, MapPin,
   BookOpen, HeartHandshake, Music, ChevronDown, Check,
 } from 'lucide-react'
@@ -108,10 +108,17 @@ const LEVELS = [
   '100 Level', '200 Level', '300 Level', '400 Level',
   '500 Level', '600 Level', '700 Level', 'Masters', 'PhD', 'Not a Student',
 ]
+const BIRTHDAY_MONTHS = [
+  ['January', 31], ['February', 29], ['March', 31], ['April', 30],
+  ['May', 31], ['June', 30], ['July', 31], ['August', 31],
+  ['September', 30], ['October', 31], ['November', 30], ['December', 31],
+]
 
 export default function Register() {
   const navigate = useNavigate()
-  const [form, setForm]         = useState({ name:'', phone:'', school_dept:'', level:'', birthday:'', hostel:'' })
+  const [form, setForm]         = useState({ name:'', phone:'', school_dept:'', level:'', hostel:'' })
+  const [birthDay, setBirthDay] = useState('')
+  const [birthMonth, setBirthMonth] = useState('')
   const [churchDepts, setChurchDepts] = useState([])
   const [customDept, setCustomDept] = useState('')
   const [loading, setLoading]   = useState(false)
@@ -120,6 +127,13 @@ export default function Register() {
   const [copied, setCopied]     = useState(false)
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
+  const [monthName, daysInMonth] = BIRTHDAY_MONTHS[Number(birthMonth) - 1] ?? ['', 31]
+
+  function changeBirthMonth(e) {
+    const month = e.target.value
+    setBirthMonth(month)
+    if (Number(birthDay) > (BIRTHDAY_MONTHS[Number(month) - 1]?.[1] ?? 31)) setBirthDay('')
+  }
 
   function toggleChurchDept(dept, checked) {
     setChurchDepts(selected => checked
@@ -130,11 +144,15 @@ export default function Register() {
   async function submit(e) {
     e.preventDefault()
     if (!form.name.trim()) { setError('Full name is required.'); return }
+    if (Boolean(birthDay) !== Boolean(birthMonth)) {
+      setError('Select both a day and month for your birthday, or leave both blank.'); return
+    }
     if (form.school_dept === 'Other' && !customDept.trim()) {
       setError('Please type your department / course.'); return
     }
     const payload = {
       ...form,
+      birthday: birthDay && birthMonth ? `${birthDay} ${monthName}` : '',
       church_dept: churchDepts.join(', '),
       school_dept: form.school_dept === 'Other' ? customDept.trim() : form.school_dept,
     }
@@ -274,13 +292,25 @@ export default function Register() {
                            placeholder="08012345678" autoComplete="tel" />
                   </div>
                 </div>
-                <div className="field" style={{ marginBottom: 0 }}>
-                  <label className="field-label">Date of Birth</label>
-                  <div className="input-wrap">
-                    <span className="input-icon"><Calendar size={15} /></span>
-                    <input type="date" value={form.birthday} onChange={set('birthday')} />
+                <fieldset className="birthday-field">
+                  <legend className="field-label">Birthday</legend>
+                  <div className="birthday-selects">
+                    <select className="bare-select" aria-label="Birthday day" autoComplete="bday-day"
+                      value={birthDay} onChange={e => setBirthDay(e.target.value)}>
+                      <option value="">Day</option>
+                      {Array.from({ length: daysInMonth }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>{i + 1}</option>
+                      ))}
+                    </select>
+                    <select className="bare-select" aria-label="Birthday month" autoComplete="bday-month"
+                      value={birthMonth} onChange={changeBirthMonth}>
+                      <option value="">Month</option>
+                      {BIRTHDAY_MONTHS.map(([name], i) => (
+                        <option key={name} value={i + 1}>{name.slice(0, 3)}</option>
+                      ))}
+                    </select>
                   </div>
-                </div>
+                </fieldset>
               </div>
 
               <div className="field" style={{ marginBottom: 0 }}>
