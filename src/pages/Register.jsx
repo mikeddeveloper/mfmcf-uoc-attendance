@@ -9,16 +9,16 @@ import { Logo } from '../components/Logo'
 const CHURCH_DEPTS = [
   'Choir / Music Team', 'Ushers', 'Media & Technical', 'Prayer Unit',
   'Evangelism & Outreach', 'Follow Up', 'Protocol', 'Drama & Creative Arts',
-  'Welfare & Finance', 'Workers in Training', 'General Member',
+  'Welfare & Finance', 'Bible Study', 'Workers in Training', 'General Member',
 ]
 const SCHOOL_COURSES = [
   {
     group: 'Health Sciences',
     courses: [
-      'Medicine & Surgery', 'Nursing Science', 'Medical Laboratory Science',
+      'Physiology', 'Medicine & Surgery', 'Nursing Science', 'Medical Laboratory Science',
       'Radiography & Radiation Science', 'Physiotherapy', 'Anatomy',
-      'Physiology', 'Pharmacology', 'Dentistry', 'Public Health', 'Optometry',
-      'Nutrition & Dietetics',
+      'Pharmacology', 'Dentistry', 'Public Health', 'Optometry', 'Nutrition & Dietetics',
+      'Environmental Health Science', 'Health Information Management', 'Medical Biochemistry',
     ],
   },
   {
@@ -26,7 +26,9 @@ const SCHOOL_COURSES = [
     courses: [
       'Computer Science', 'Biochemistry', 'Microbiology', 'Chemistry',
       'Physics', 'Mathematics', 'Statistics', 'Biology / Botany / Zoology',
-      'Industrial Chemistry', 'Geology',
+      'Industrial Chemistry', 'Geology', 'Animal & Environmental Biology',
+      'Biotechnology', 'Physics with Electronics', 'Plant Biology',
+      'Science Laboratory Technology', 'Zoology',
     ],
   },
   {
@@ -63,7 +65,7 @@ const SCHOOL_COURSES = [
     courses: [
       'Accounting', 'Business Administration', 'Banking & Finance',
       'Marketing', 'Public Administration', 'Economics',
-      'Entrepreneurship', 'Insurance',
+      'Entrepreneurship', 'Insurance', 'Industrial Relations & Personnel Management',
     ],
   },
   {
@@ -73,7 +75,7 @@ const SCHOOL_COURSES = [
       'Education & English Language', 'Education & Biology',
       'Education & Chemistry', 'Education & Physics',
       'Education & Economics', 'Educational Management & Policy',
-      'Guidance & Counselling',
+      'Guidance & Counselling', 'Education & Political Science',
     ],
   },
   {
@@ -89,7 +91,8 @@ const SCHOOL_COURSES = [
     courses: [
       'Fine & Applied Arts', 'Theatre Arts', 'Music',
       'Yoruba Language & Literature', 'French Language',
-      'Arabic & Islamic Studies',
+      'Arabic & Islamic Studies', 'English & International Studies',
+      'French & International Studies', 'Linguistics & Communication Studies',
     ],
   },
 ]
@@ -100,7 +103,8 @@ const LEVELS = [
 
 export default function Register() {
   const navigate = useNavigate()
-  const [form, setForm]         = useState({ name:'', phone:'', church_dept:'', school_dept:'', level:'', birthday:'', hostel:'' })
+  const [form, setForm]         = useState({ name:'', phone:'', school_dept:'', level:'', birthday:'', hostel:'' })
+  const [churchDepts, setChurchDepts] = useState([])
   const [customDept, setCustomDept] = useState('')
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState('')
@@ -108,6 +112,12 @@ export default function Register() {
   const [copied, setCopied]     = useState(false)
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
+
+  function toggleChurchDept(dept, checked) {
+    setChurchDepts(selected => checked
+      ? [...selected, dept]
+      : selected.filter(item => item !== dept))
+  }
 
   async function submit(e) {
     e.preventDefault()
@@ -117,6 +127,7 @@ export default function Register() {
     }
     const payload = {
       ...form,
+      church_dept: churchDepts.join(', '),
       school_dept: form.school_dept === 'Other' ? customDept.trim() : form.school_dept,
     }
     setError(''); setLoading(true)
@@ -280,16 +291,22 @@ export default function Register() {
                 <Building2 size={12} /> Church Details
               </div>
 
-              <div className="field" style={{ marginBottom: 0 }}>
-                <label className="field-label">Church Department</label>
-                <div className="input-wrap">
-                  <span className="input-icon"><Building2 size={15} /></span>
-                  <select value={form.church_dept} onChange={set('church_dept')}>
-                    <option value="">— Select Department —</option>
-                    {CHURCH_DEPTS.map(d => <option key={d}>{d}</option>)}
-                  </select>
+              <fieldset className="department-picker" aria-describedby="church-dept-help">
+                <legend className="field-label">Church Departments</legend>
+                <p id="church-dept-help" className="department-help">Select all that apply.</p>
+                <div className="department-options">
+                  {CHURCH_DEPTS.map(dept => (
+                    <label key={dept} className="department-option">
+                      <input
+                        type="checkbox"
+                        checked={churchDepts.includes(dept)}
+                        onChange={e => toggleChurchDept(dept, e.target.checked)}
+                      />
+                      {dept}
+                    </label>
+                  ))}
                 </div>
-              </div>
+              </fieldset>
             </div>
 
             {/* ─ Academic ─ */}
