@@ -30,13 +30,24 @@ function adminOnly(req, res, next) {
 
 /* ── Public routes ───────────────────────────────────────── */
 
+function attendanceDate() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Lagos' })
+}
+
 // Register new member
 app.post('/api/register', async (req, res) => {
   try {
     const { name, phone, church_dept, school_dept, level, birthday, hostel } = req.body
     if (!name?.trim()) return res.json({ success: false, error: 'Name is required.' })
     const result = await db.addMember({ name, phone, church_dept, school_dept, level, birthday, hostel })
-    res.json({ success: true, member_id: result.member_id, name: result.name })
+    let attendanceRecorded = true
+    try {
+      await db.markAttendance(result.member_id, attendanceDate())
+    } catch (error) {
+      attendanceRecorded = false
+      console.error('Could not mark attendance after registration:', error.message)
+    }
+    res.json({ success: true, ...result, attendanceRecorded })
   } catch (e) {
     res.json({ success: false, error: e.message })
   }
@@ -60,8 +71,7 @@ app.post('/api/attendance', async (req, res) => {
     if (!member_id) return res.json({ success: false, error: 'Member ID required.' })
     const member = await db.findMember(member_id.trim().toUpperCase())
     if (!member) return res.json({ success: false, error: 'Member ID not found. Please check and try again.' })
-    const today  = new Date().toLocaleString('sv-SE', { timeZone: 'Africa/Lagos' }).split(' ')[0]
-    const marked = await db.markAttendance(member.member_id, today, {
+    const marked = await db.markAttendance(member.member_id, attendanceDate(), {
       is_executive: !!is_executive,
       groups: Array.isArray(groups) ? groups : [],
     })

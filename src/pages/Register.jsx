@@ -226,9 +226,20 @@ export default function Register() {
               </button>
             </div>
 
-            <button className="btn btn-flame" onClick={() => navigate('/attendance')}>
-              <CheckCircle2 size={16} /> Mark Today's Attendance
-            </button>
+            {result.attendanceRecorded ? (
+              <div className="alert alert-ok" role="status">
+                <CheckCircle2 size={16} /> Today's attendance has been recorded.
+              </div>
+            ) : (
+              <>
+                <div className="alert alert-err" role="alert">
+                  Your registration succeeded. Please retry marking today's attendance.
+                </div>
+                <button className="btn btn-flame" onClick={() => navigate('/attendance', { state: { memberId: result.member_id } })}>
+                  <CheckCircle2 size={16} /> Mark Today's Attendance
+                </button>
+              </>
+            )}
             <Link to="/" className="btn btn-ghost">← Back to Home</Link>
 
           </div>

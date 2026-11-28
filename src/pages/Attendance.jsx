@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ScanLine, ChevronLeft, RefreshCw, UserPlus } from 'lucide-react'
 import { Logo } from '../components/Logo'
 
@@ -18,8 +18,9 @@ const GROUPS = [
 
 export default function Attendance() {
   const navigate  = useNavigate()
-  const [id, setId]               = useState(PREFIX)
-  const [isExecutive, setIsExec]  = useState(null)   // null = not answered yet
+  const { state } = useLocation()
+  const [id, setId]               = useState(state?.memberId ?? '')
+  const [isExecutive, setIsExec]  = useState(null)
   const [groups, setGroups]       = useState([])
   const [loading, setLoading]     = useState(false)
   const [error, setError]         = useState('')
@@ -34,14 +35,17 @@ export default function Attendance() {
   }
 
   async function mark() {
+    if (loading) return
     const trimmed = id.trim().toUpperCase()
-    if (!trimmed || trimmed === PREFIX) { setError('Please enter your Member ID.'); return }
-    if (isExecutive === null) { setError('Please answer the executive question.'); return }
+    const memberId = /^\d{1,4}$/.test(trimmed) ? PREFIX + trimmed.padStart(4, '0') : trimmed
+    if (!/^MFMC-\d{4}-\d{4,}$/.test(memberId)) {
+      setError('Enter your member number or full Member ID.'); return
+    }
     setError(''); setLoading(true)
     try {
       const res  = await fetch('/api/attendance', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ member_id: trimmed, is_executive: isExecutive, groups }),
+        body: JSON.stringify({ member_id: memberId, is_executive: isExecutive === true, groups }),
       })
       const data = await res.json()
       if (data.success) setResult(data)
@@ -53,12 +57,7 @@ export default function Attendance() {
     }
   }
 
-  function handleIdChange(e) {
-    const upper = e.target.value.toUpperCase()
-    setId(upper.startsWith(PREFIX) ? upper : PREFIX)
-  }
-
-  function reset() { setId(PREFIX); setError(''); setResult(null); setIsExec(null); setGroups([]) }
+  function reset() { setId(''); setError(''); setResult(null); setIsExec(null); setGroups([]) }
 
   /* ── Success ── */
   if (result) {
@@ -136,19 +135,20 @@ export default function Attendance() {
             </div>
 
             <p className="card-title" style={{ textAlign:'center', marginBottom:'.25rem' }}>
-              Enter Your Member ID
+              Enter Your Member Number
             </p>
             <p style={{ textAlign:'center', fontSize:'.85rem', color:'var(--g400)', marginBottom:'1.5rem' }}>
-              The unique ID you received when you registered
+              Enter your number or paste the full Member ID you received when you registered.
             </p>
 
             <div className="att-id-field">
               <input
                 className="att-id-input"
                 type="text" value={id}
-                onChange={handleIdChange}
+                onChange={e => setId(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && mark()}
-                placeholder={`${PREFIX}0001`}
+                placeholder="e.g. 0001"
+                aria-label="Member number or full Member ID"
                 autoComplete="off" autoFocus
               />
             </div>
@@ -156,13 +156,14 @@ export default function Attendance() {
             {/* Executive question */}
             <div style={{ marginTop:'1.25rem' }}>
               <p style={{ fontSize:'.85rem', fontWeight:600, color:'var(--g600)', marginBottom:'.5rem' }}>
-                Are you an Executive?
+                Are you an Executive? <span style={{ fontWeight:400, color:'var(--g400)' }}>(optional)</span>
               </p>
               <div style={{ display:'flex', gap:'.5rem' }}>
                 {[['Yes', true], ['No', false]].map(([label, val]) => (
                   <button
                     key={label}
                     type="button"
+                    aria-pressed={isExecutive === val}
                     onClick={() => setIsExec(val)}
                     style={{
                       flex: 1, padding:'.55rem 0', borderRadius:'var(--r-md)',
