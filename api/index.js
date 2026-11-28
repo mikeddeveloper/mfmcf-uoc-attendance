@@ -53,6 +53,25 @@ app.post('/api/register', async (req, res) => {
   }
 })
 
+app.post('/api/member/recover', async (req, res) => {
+  const { name, phone } = req.body ?? {}
+  res.set('Cache-Control', 'no-store')
+  if (typeof name !== 'string' || !name.trim() || name.length > 200 ||
+      typeof phone !== 'string' || !phone.trim() || phone.length > 40) {
+    return res.status(400).json({ error: 'Enter the full name and phone number you registered with.' })
+  }
+
+  try {
+    const memberId = await db.recoverMemberId(name, phone)
+    if (!memberId) {
+      return res.status(404).json({ error: 'We couldn’t find a single match. Check your details or ask the attendance team for help.' })
+    }
+    res.json({ member_id: memberId })
+  } catch {
+    res.status(503).json({ error: 'Member ID lookup is temporarily unavailable. Please try again.' })
+  }
+})
+
 // Look up a member by ID
 app.get('/api/member/:id', async (req, res) => {
   try {

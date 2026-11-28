@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ScanLine, ChevronLeft, RefreshCw, UserPlus } from 'lucide-react'
+import { ScanLine, ChevronLeft, ChevronDown, RefreshCw, UserPlus } from 'lucide-react'
 import { Logo } from '../components/Logo'
 
 const NGA_NOW    = new Date().toLocaleString('sv-SE', { timeZone: 'Africa/Lagos' })
@@ -16,9 +16,86 @@ const GROUPS = [
   'Group 4', 'Group 5', 'Group 6',
 ]
 
+function MemberIdRecovery({ onUseId }) {
+  const panel = useRef(null)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [memberId, setMemberId] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  function updateField(setValue, value) {
+    setValue(value)
+    setMemberId('')
+    setError('')
+  }
+
+  async function recover(e) {
+    e.preventDefault()
+    if (loading) return
+    setLoading(true)
+    setMemberId('')
+    setError('')
+    try {
+      const response = await fetch('/api/member/recover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone }),
+      })
+      const data = await response.json()
+      if (response.ok && data.member_id) setMemberId(data.member_id)
+      else setError(data.error || 'Couldn’t look up your ID. Please try again.')
+    } catch {
+      setError('Couldn’t connect. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function useId() {
+    const recoveredId = memberId
+    panel.current.open = false
+    setName('')
+    setPhone('')
+    setMemberId('')
+    onUseId(recoveredId)
+  }
+
+  return (
+    <details ref={panel} className="member-recovery">
+      <summary>Forgot your Member ID? <ChevronDown size={16} aria-hidden="true" /></summary>
+      <form onSubmit={recover} className="member-recovery-form">
+        <label>
+          <span className="field-label">Registered full name</span>
+          <input className="bare-input" value={name} onChange={e => updateField(setName, e.target.value)}
+            autoComplete="name" maxLength={200} disabled={loading} required />
+        </label>
+        <label>
+          <span className="field-label">Registered phone number</span>
+          <input className="bare-input" type="tel" value={phone} onChange={e => updateField(setPhone, e.target.value)}
+            autoComplete="tel" maxLength={40} disabled={loading} required />
+        </label>
+        {error && <div className="alert alert-err" role="alert">{error}</div>}
+        {memberId ? (
+          <div className="member-recovery-result">
+            <p role="status">Your Member ID is <strong>{memberId}</strong></p>
+            <button type="button" className="btn btn-primary" onClick={useId}>Use this ID</button>
+          </div>
+        ) : (
+          <button type="submit" className="btn btn-outline" disabled={loading}>
+            {loading ? 'Looking up your ID…' : 'Find my ID'}
+          </button>
+        )}
+        <p className="member-recovery-help">Didn’t register with a phone number? Ask the attendance team for help.</p>
+      </form>
+    </details>
+  )
+}
+
 export default function Attendance() {
   const navigate  = useNavigate()
   const { state } = useLocation()
+  const idInput = useRef(null)
   const [id, setId]               = useState(state?.memberId ?? '')
   const [isExecutive, setIsExec]  = useState(null)
   const [groups, setGroups]       = useState([])
@@ -143,6 +220,7 @@ export default function Attendance() {
 
             <div className="att-id-field">
               <input
+                ref={idInput}
                 className="att-id-input"
                 type="text" value={id}
                 onChange={e => setId(e.target.value)}
@@ -152,6 +230,11 @@ export default function Attendance() {
                 autoComplete="off" autoFocus
               />
             </div>
+            <MemberIdRecovery onUseId={memberId => {
+              setId(memberId)
+              setError('')
+              idInput.current.focus()
+            }} />
 
             {/* Executive question */}
             <div style={{ marginTop:'1.25rem' }}>

@@ -572,6 +572,23 @@ input, select { font-family: inherit; }
 
 /* Big ID input */
 .att-id-field { margin-bottom: 1.25rem; }
+.member-recovery {
+  border: 1px solid var(--p200); border-radius: var(--r-md); background: var(--p50);
+}
+.member-recovery summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .5rem; padding: .75rem 1rem; min-height: 44px;
+  list-style: none; cursor: pointer; color: var(--p800);
+  font-size: .875rem; font-weight: 600;
+}
+.member-recovery summary::-webkit-details-marker { display: none; }
+.member-recovery summary:focus-visible { outline: 2px solid var(--p700); outline-offset: 2px; border-radius: var(--r-md); }
+.member-recovery[open] summary svg { transform: rotate(180deg); }
+.member-recovery-form, .member-recovery-result { display: grid; gap: .65rem; }
+.member-recovery-form { padding: .25rem 1rem 1rem; }
+.member-recovery-form label { min-width: 0; }
+.member-recovery-result p, .member-recovery-help { font-size: .82rem; color: var(--g700); }
+.member-recovery-result strong { display: inline-block; color: var(--p900); font-family: var(--ff-mono); }
 .att-id-input {
   width: 100%; text-align: center;
   font-family: var(--ff-mono);
