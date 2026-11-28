@@ -6,6 +6,7 @@ import {
   BookOpen, HeartHandshake, Music, ChevronDown, Check,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
+import { CoursePicker } from '../components/CoursePicker'
 
 const CHURCH_DEPT_GROUPS = [
   { name: 'Worship & Creative', icon: Music, departments: [
@@ -347,21 +348,10 @@ export default function Register() {
               </div>
 
               <div className="field">
-                <label className="field-label">Course / Department</label>
-                <div className="input-wrap">
-                  <span className="input-icon"><GraduationCap size={15} /></span>
-                  <select value={form.school_dept} onChange={set('school_dept')}>
-                    <option value="">— Select your Course —</option>
-                    {SCHOOL_COURSES.map(({ group, courses }) => (
-                      <optgroup key={group} label={group}>
-                        {courses.map(c => <option key={c} value={c}>{c}</option>)}
-                      </optgroup>
-                    ))}
-                    <option disabled>──────────────</option>
-                    <option value="Not a Student">Not a Student</option>
-                    <option value="Other">Other (type below)</option>
-                  </select>
-                </div>
+                <div className="field-label">Course / Department</div>
+                <CoursePicker groups={SCHOOL_COURSES} value={form.school_dept} customDept={customDept}
+                  onSelect={school_dept => setForm(current => ({ ...current, school_dept }))}
+                />
                 {form.school_dept === 'Other' && (
                   <div className="input-wrap" style={{ marginTop:'.6rem' }}>
                     <span className="input-icon"><GraduationCap size={15} /></span>
@@ -369,6 +359,7 @@ export default function Register() {
                       type="text"
                       value={customDept}
                       onChange={e => setCustomDept(e.target.value)}
+                      aria-label="Custom course or department"
                       placeholder="Type your department / course"
                       autoFocus
                     />
