@@ -958,6 +958,17 @@ input, select { font-family: inherit; }
 .stat-val { font-family: var(--ff-display); font-size: 1.75rem; font-weight: 800; line-height: 1; }
 .stat-lbl { font-size: .72rem; color: var(--g400); margin-top: .15rem; font-weight: 500; }
 
+.stat-card.clickable {
+  cursor: pointer; text-align: left; width: 100%; font: inherit;
+  transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+}
+.stat-card.clickable:hover  { transform: translateY(-2px); box-shadow: var(--sh-md); }
+.stat-card.clickable:active { transform: translateY(0); }
+.stat-card.active {
+  border-color: var(--p500);
+  box-shadow: 0 0 0 3px rgba(184,38,194,.14), var(--sh-md);
+}
+
 .sec {
   background: var(--white); border-radius: var(--r-lg);
   border: 1px solid rgba(0,0,0,.05); box-shadow: var(--sh-sm);
@@ -1069,6 +1080,11 @@ tbody tr:hover td { background: var(--p50); }
   padding: .65rem 0; border-top: 1px solid var(--g100);
   font-size: .875rem;
 }
+.date-item.clickable {
+  cursor: pointer; margin: 0 -.5rem; padding: .65rem .5rem;
+  border-radius: var(--r-md); transition: background var(--ease);
+}
+.date-item.clickable:hover { background: var(--p50); }
 
 .mark-row { display: flex; gap: .6rem; margin-top: .9rem; flex-wrap: wrap; }
 .mark-row input {

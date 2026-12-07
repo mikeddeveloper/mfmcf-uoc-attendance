@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, CalendarCheck, FileBarChart2,
@@ -85,6 +85,7 @@ export default function Admin() {
   const [newMemDate, setNewMemDate]   = useState(TODAY)
   const [attDate, setAttDate]   = useState(TODAY)
   const [attRows, setAttRows]   = useState(null)
+  const [attStatusFilter, setAttStatusFilter] = useState('all')
   const [attLoading, setAttLoading] = useState(false)
   const [attError, setAttError] = useState('')
   const [pdfDate, setPdfDate]   = useState(TODAY)
@@ -92,6 +93,13 @@ export default function Admin() {
   const [markError, setMarkError] = useState('')
   const [notice, setNotice]     = useState(null)
   const [regUrl, setRegUrl]     = useState('')
+  const recentDatesRef = useRef(null)
+
+  function goToAttendance(date, statusFilter) {
+    setAttDate(date)
+    setAttStatusFilter(statusFilter)
+    setTab('attendance')
+  }
 
   const loadData = useCallback(async () => {
     try {
@@ -229,6 +237,15 @@ export default function Admin() {
   const attAbsent        = attRows?.filter(r => !r.present) ?? []
   const attFirstTimers   = attRows?.filter(r => r.is_first_timer) ?? []
   const newMembersOnDate = members.filter(m => memberJoinDate(m) === newMemDate)
+  const displayedAttRows = (attRows ?? []).filter(r =>
+    attStatusFilter === 'all'       ? true :
+    attStatusFilter === 'present'   ? r.present :
+    attStatusFilter === 'absent'    ? !r.present :
+    attStatusFilter === 'firstTimer' ? r.is_first_timer : true
+  )
+  const ATT_FILTER_LABEL = {
+    present: 'Present', absent: 'Absent', firstTimer: 'First Timers',
+  }
 
   const TABS = [
     { id: 'dashboard',  label: 'Dashboard',  Icon: LayoutDashboard },
@@ -282,27 +299,28 @@ export default function Admin() {
           {tab === 'dashboard' && (
             <div className="fade-up">
               <div className="stats-row">
-                <div className="stat-card">
+                <button className="stat-card clickable" onClick={() => setTab('members')}>
                   <div className="stat-icon purple"><Users size={20} /></div>
                   <div>
                     <div className="stat-val">{members.length}</div>
                     <div className="stat-lbl">Total Members</div>
                   </div>
-                </div>
-                <div className="stat-card">
+                </button>
+                <button className="stat-card clickable" onClick={() => goToAttendance(TODAY, 'present')}>
                   <div className="stat-icon green"><UserCheck size={20} /></div>
                   <div>
                     <div className="stat-val" style={{ color:'var(--ok)' }}>{todayCount}</div>
                     <div className="stat-lbl">Today Present</div>
                   </div>
-                </div>
-                <div className="stat-card">
+                </button>
+                <button className="stat-card clickable"
+                        onClick={() => recentDatesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
                   <div className="stat-icon flame"><CalendarDays size={20} /></div>
                   <div>
                     <div className="stat-val">{dates.length}</div>
                     <div className="stat-lbl">Sundays Logged</div>
                   </div>
-                </div>
+                </button>
               </div>
 
               {/* QR link */}
@@ -325,7 +343,7 @@ export default function Admin() {
               </div>
 
               {/* Recent dates */}
-              <div className="sec">
+              <div className="sec" ref={recentDatesRef}>
                 <div className="sec-head">
                   <h3><CalendarCheck size={15} /> Recent Attendance Dates</h3>
                   <button className="abtn abtn-ghost" onClick={loadData}>
@@ -336,7 +354,8 @@ export default function Admin() {
                   {dates.length === 0
                     ? <p style={{ color:'var(--g400)', fontSize:'.875rem' }}>No attendance recorded yet.</p>
                     : dates.slice(0, 10).map(d => (
-                      <div className="date-item" key={d.date}>
+                      <div className="date-item clickable" key={d.date}
+                           onClick={() => goToAttendance(d.date, 'all')}>
                         <div>
                           <span style={{ fontFamily:'var(--ff-body)' }}>{fmtDate(d.date)}</span>
                           {meetingLabel(d.date) && (
@@ -474,7 +493,8 @@ export default function Admin() {
           {tab === 'attendance' && (
             <div className="fade-up">
               <div className="date-row">
-                <input type="date" value={attDate} onChange={e => setAttDate(e.target.value)} />
+                <input type="date" value={attDate}
+                       onChange={e => { setAttDate(e.target.value); setAttStatusFilter('all') }} />
                 <span style={{ fontSize:'.72rem', color:'var(--ok)', display:'flex', alignItems:'center', gap:'.3rem', whiteSpace:'nowrap' }}>
                   <span style={{ width:7, height:7, borderRadius:'50%', background:'var(--ok)', display:'inline-block', animation:'pulse 2s infinite' }} />
                   Live
@@ -509,16 +529,20 @@ export default function Admin() {
                     </div>
                   )}
 
-                  {/* Stats */}
+                  {/* Stats — click any card to filter the table below */}
                   <div className="stats-row" style={{ marginBottom:'1rem' }}>
-                    <div className="stat-card">
+                    <button
+                      className={`stat-card clickable ${attStatusFilter === 'present' ? 'active' : ''}`}
+                      onClick={() => setAttStatusFilter(attStatusFilter === 'present' ? 'all' : 'present')}>
                       <div className="stat-icon green"><UserCheck size={20} /></div>
                       <div>
                         <div className="stat-val" style={{ color:'var(--ok)' }}>{attPresent.length}</div>
                         <div className="stat-lbl">Present</div>
                       </div>
-                    </div>
-                    <div className="stat-card">
+                    </button>
+                    <button
+                      className={`stat-card clickable ${attStatusFilter === 'absent' ? 'active' : ''}`}
+                      onClick={() => setAttStatusFilter(attStatusFilter === 'absent' ? 'all' : 'absent')}>
                       <div className="stat-icon" style={{ background:'var(--err-l)', color:'var(--err)' }}>
                         <UserX size={20} />
                       </div>
@@ -526,15 +550,19 @@ export default function Admin() {
                         <div className="stat-val" style={{ color:'var(--err)' }}>{attAbsent.length}</div>
                         <div className="stat-lbl">Absent</div>
                       </div>
-                    </div>
-                    <div className="stat-card">
+                    </button>
+                    <button
+                      className={`stat-card clickable ${attStatusFilter === 'all' ? 'active' : ''}`}
+                      onClick={() => setAttStatusFilter('all')}>
                       <div className="stat-icon purple"><Users size={20} /></div>
                       <div>
                         <div className="stat-val">{members.length}</div>
                         <div className="stat-lbl">Registered</div>
                       </div>
-                    </div>
-                    <div className="stat-card">
+                    </button>
+                    <button
+                      className={`stat-card clickable ${attStatusFilter === 'firstTimer' ? 'active' : ''}`}
+                      onClick={() => setAttStatusFilter(attStatusFilter === 'firstTimer' ? 'all' : 'firstTimer')}>
                       <div className="stat-icon flame"><Sparkles size={20} /></div>
                       <div>
                         <div className="stat-val" style={{ color:'#92400e' }}>
@@ -542,7 +570,7 @@ export default function Admin() {
                         </div>
                         <div className="stat-lbl">First Timers</div>
                       </div>
-                    </div>
+                    </button>
                   </div>
 
                   {/* Manual mark */}
@@ -588,7 +616,22 @@ export default function Admin() {
                       </div>
                     )}
                     <div className="sec-head">
-                      <h3><CalendarCheck size={15} /> {meetingLabel(attDate) || fmtDate(attDate)}</h3>
+                      <h3>
+                        <CalendarCheck size={15} /> {meetingLabel(attDate) || fmtDate(attDate)}
+                        {attStatusFilter !== 'all' && (
+                          <span className={`chip ${
+                            attStatusFilter === 'present' ? 'chip-green' :
+                            attStatusFilter === 'absent'  ? 'chip-red'   : 'chip-amber'
+                          }`} style={{ marginLeft:'.6rem', fontSize:'.65rem', verticalAlign:'1px' }}>
+                            {ATT_FILTER_LABEL[attStatusFilter]} only
+                          </span>
+                        )}
+                      </h3>
+                      {attStatusFilter !== 'all' && (
+                        <button className="abtn abtn-ghost" onClick={() => setAttStatusFilter('all')}>
+                          <XCircle size={13} /> Clear filter
+                        </button>
+                      )}
                       <button className="abtn abtn-purple"
                               onClick={() => window.open(downloadUrl(`/api/admin/pdf/${attDate}`), '_blank')}>
                         <Download size={13} /> PDF
@@ -602,7 +645,9 @@ export default function Admin() {
                         <tbody>
                           {attLoading
                             ? <tr><td colSpan={7} className="state-loading">Loading…</td></tr>
-                            : attRows.map((r, i) => (
+                            : displayedAttRows.length === 0
+                            ? <tr><td colSpan={7} className="state-empty">No members match this filter.</td></tr>
+                            : displayedAttRows.map((r, i) => (
                               <tr key={r.member_id}
                                   style={{ background: r.is_first_timer ? 'rgba(251,191,36,.12)' : r.present ? 'rgba(22,163,74,.04)' : undefined }}>
                                 <td style={{ color:'var(--g400)', fontSize:'.75rem' }}>{i + 1}</td>
