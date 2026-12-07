@@ -74,6 +74,23 @@ function membersToCsv(list) {
   return header + rows
 }
 
+function attendanceToCsv(list) {
+  const header = 'Member ID,Name,Phone,Church Dept,Level,Status,First Timer,Executive,Groups,Marked At\r\n'
+  const rows = list.map(r =>
+    [
+      r.member_id, r.name, r.phone || '', r.church_dept || '', r.level || '',
+      r.present ? 'Present' : 'Absent',
+      r.is_first_timer ? 'Yes' : 'No',
+      r.is_executive ? 'Yes' : 'No',
+      (r.groups || []).join('; '),
+      r.marked_at || '',
+    ]
+    .map(v => `"${String(v).replace(/"/g, '""')}"`)
+    .join(',')
+  ).join('\r\n')
+  return header + rows
+}
+
 export default function Admin() {
   const navigate = useNavigate()
   const [tab, setTab]           = useState('dashboard')
@@ -632,6 +649,13 @@ export default function Admin() {
                           <XCircle size={13} /> Clear filter
                         </button>
                       )}
+                      <button className="abtn abtn-green"
+                              onClick={() => exportCsvFile(
+                                `mfmcf-attendance-${attDate}${attStatusFilter !== 'all' ? `-${attStatusFilter}` : ''}.csv`,
+                                attendanceToCsv(displayedAttRows)
+                              )}>
+                        <Download size={13} /> CSV
+                      </button>
                       <button className="abtn abtn-purple"
                               onClick={() => window.open(downloadUrl(`/api/admin/pdf/${attDate}`), '_blank')}>
                         <Download size={13} /> PDF
