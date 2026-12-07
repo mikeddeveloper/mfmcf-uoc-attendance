@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, CalendarCheck, FileBarChart2,
   LogOut, Search, Download, Trash2, CheckCircle2, XCircle,
-  Copy, QrCode, CalendarDays, UserCheck, UserX, RefreshCw,
+  Copy, QrCode, CalendarDays, UserCheck, UserX, RefreshCw, Sparkles,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
 
@@ -182,8 +182,9 @@ export default function Admin() {
     (m.church_dept || '').toLowerCase().includes(search.toLowerCase()) ||
     (m.school_dept || '').toLowerCase().includes(search.toLowerCase())
   )
-  const attPresent = attRows?.filter(r => r.present) ?? []
-  const attAbsent  = attRows?.filter(r => !r.present) ?? []
+  const attPresent     = attRows?.filter(r => r.present) ?? []
+  const attAbsent      = attRows?.filter(r => !r.present) ?? []
+  const attFirstTimers = attRows?.filter(r => r.is_first_timer) ?? []
 
   const TABS = [
     { id: 'dashboard',  label: 'Dashboard',  Icon: LayoutDashboard },
@@ -475,6 +476,15 @@ export default function Admin() {
                         <div className="stat-lbl">Registered</div>
                       </div>
                     </div>
+                    <div className="stat-card">
+                      <div className="stat-icon flame"><Sparkles size={20} /></div>
+                      <div>
+                        <div className="stat-val" style={{ color:'#92400e' }}>
+                          {attFirstTimers.length}
+                        </div>
+                        <div className="stat-lbl">First Timers</div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Manual mark */}
@@ -504,6 +514,21 @@ export default function Admin() {
 
                   {/* Table */}
                   <div className="sec">
+                    {attFirstTimers.length > 0 && (
+                      <div style={{
+                        background:'linear-gradient(90deg,#fef3c7,#fde68a)', border:'1px solid #fbbf24',
+                        borderRadius:'var(--r-md)', padding:'.6rem 1rem', marginBottom:'.75rem',
+                        display:'flex', alignItems:'center', gap:'.5rem',
+                      }}>
+                        <Sparkles size={16} color="#92400e" />
+                        <span style={{ fontWeight:700, color:'#78350f', fontSize:'.85rem' }}>
+                          {attFirstTimers.length} First Timer{attFirstTimers.length > 1 ? 's' : ''} today!
+                        </span>
+                        <span style={{ color:'#92400e', fontSize:'.8rem' }}>
+                          — {attFirstTimers.map(r => r.name).join(', ')}
+                        </span>
+                      </div>
+                    )}
                     <div className="sec-head">
                       <h3><CalendarCheck size={15} /> {meetingLabel(attDate) || fmtDate(attDate)}</h3>
                       <button className="abtn abtn-purple"
@@ -514,20 +539,25 @@ export default function Admin() {
                     <div className="tbl-wrap">
                       <table>
                         <thead>
-                          <tr><th>#</th><th>Member ID</th><th>Name / Role</th><th>Church Dept</th><th>Status</th><th>Time</th></tr>
+                          <tr><th>#</th><th>Member ID</th><th>Name / Role</th><th>Phone</th><th>Church Dept</th><th>Status</th><th>Time</th></tr>
                         </thead>
                         <tbody>
                           {attLoading
-                            ? <tr><td colSpan={6} className="state-loading">Loading…</td></tr>
+                            ? <tr><td colSpan={7} className="state-loading">Loading…</td></tr>
                             : attRows.map((r, i) => (
                               <tr key={r.member_id}
-                                  style={{ background: r.present ? 'rgba(22,163,74,.04)' : undefined }}>
+                                  style={{ background: r.is_first_timer ? 'rgba(251,191,36,.12)' : r.present ? 'rgba(22,163,74,.04)' : undefined }}>
                                 <td style={{ color:'var(--g400)', fontSize:'.75rem' }}>{i + 1}</td>
                                 <td><span className="chip">{r.member_id}</span></td>
                                 <td>
                                   <strong>{r.name}</strong>
                                   {r.present && (
                                     <div style={{ display:'flex', flexWrap:'wrap', gap:'.25rem', marginTop:'.25rem' }}>
+                                      {r.is_first_timer && (
+                                        <span className="chip chip-amber" style={{ fontSize:'.65rem', padding:'.1rem .5rem', display:'inline-flex', alignItems:'center', gap:'.25rem' }}>
+                                          <Sparkles size={10} /> First Timer
+                                        </span>
+                                      )}
                                       {r.is_executive && (
                                         <span className="chip chip-purple" style={{ fontSize:'.65rem', padding:'.1rem .45rem' }}>Executive</span>
                                       )}
@@ -537,6 +567,7 @@ export default function Admin() {
                                     </div>
                                   )}
                                 </td>
+                                <td style={{ color:'var(--g500)', fontSize:'.8rem' }}>{r.phone || '—'}</td>
                                 <td style={{ color:'var(--g500)' }}>{r.church_dept || '—'}</td>
                                 <td>
                                   <span className={`chip ${r.present ? 'chip-green' : 'chip-red'}`}>

@@ -176,7 +176,7 @@ function meetingLabel(dateStr) {
 
 /* ── PDF table helper ────────────────────────────────────── */
 
-function pdfTable(doc, columns, data, x, rowH) {
+function pdfTable(doc, columns, data, x, rowH, rowFill) {
   if (!data.length) return
   const W   = columns.reduce((s, c) => s + c.w, 0)
   const btm = doc.page.height - doc.page.margins.bottom - 25
@@ -196,10 +196,12 @@ function pdfTable(doc, columns, data, x, rowH) {
 
   data.forEach((row, i) => {
     if (y + rowH > btm) { doc.addPage(); y = doc.page.margins.top; y = header(y) }
-    doc.rect(x, y, W, rowH).fill(i % 2 === 0 ? '#ffffff' : '#f5f3ff')
+    const fill = (rowFill && rowFill(row, i)) || (i % 2 === 0 ? '#ffffff' : '#f5f3ff')
+    doc.rect(x, y, W, rowH).fill(fill)
     let cx = x
     columns.forEach(col => {
-      doc.fillColor('#0f172a').fontSize(7).font('Helvetica')
+      const color = (col.color && col.color(row)) || '#0f172a'
+      doc.fillColor(color).fontSize(7).font(col.bold && col.bold(row) ? 'Helvetica-Bold' : 'Helvetica')
         .text(String(col.get(row, i) ?? '—'), cx + 3, y + Math.floor((rowH - 7) / 2), {
           width: col.w - 6, lineBreak: false, ellipsis: true,
         })
@@ -275,19 +277,35 @@ app.get('/api/admin/pdf/:date', adminOnly, async (req, res) => {
 
     // ── Present table ──────────────────────────────────────────
     if (present.length) {
+      const firstTimers   = present.filter(r => r.is_first_timer)
+      const presentHeadY  = doc.y
+
       doc.fontSize(9).font('Helvetica-Bold').fillColor('#16a34a')
-        .text(`PRESENT  (${present.length})`, ML, doc.y)
-      doc.y += 4
+        .text(`PRESENT  (${present.length})`, ML, presentHeadY)
+
+      if (firstTimers.length) {
+        const badge = `* ${firstTimers.length} FIRST-TIMER${firstTimers.length > 1 ? 'S' : ''} TODAY *`
+        doc.fontSize(7.5).font('Helvetica-Bold')
+        const bw = doc.widthOfString(badge) + 16
+        const bx = ML + UW - bw
+        doc.roundedRect(bx, presentHeadY - 2, bw, 14, 7).fill('#fbbf24')
+        doc.fillColor('#78350f').text(badge, bx + 8, presentHeadY + 1, { lineBreak: false })
+      }
+
+      doc.y = presentHeadY + 14
 
       pdfTable(doc, [
-        { label: '#',           w: 22,  get: (_, i) => String(i + 1) },
-        { label: 'MEMBER ID',   w: 88,  get: r => r.member_id },
-        { label: 'FULL NAME',   w: 140, get: r => r.name },
-        { label: 'CHURCH DEPT', w: 95,  get: r => r.church_dept || '—' },
-        { label: 'GROUP(S)',    w: 75,  get: r => (r.groups || []).join(', ') || '—' },
-        { label: 'EXEC',        w: 33,  get: r => r.is_executive ? 'Yes' : '—' },
-        { label: 'TIME IN',     w: 52,  get: r => r.marked_at ? r.marked_at.split(' ')[1] || '—' : '—' },
-      ], present, ML, 17)
+        { label: '#',           w: 18,  get: (_, i) => String(i + 1) },
+        { label: 'MEMBER ID',   w: 78,  get: r => r.member_id },
+        { label: 'FULL NAME',   w: 130, get: r => r.is_first_timer ? `${r.name}  *NEW*` : r.name,
+          color: r => r.is_first_timer ? '#92400e' : '#0f172a',
+          bold:  r => !!r.is_first_timer },
+        { label: 'CHURCH DEPT', w: 78,  get: r => r.church_dept || '—' },
+        { label: 'GROUP(S)',    w: 55,  get: r => (r.groups || []).join(', ') || '—' },
+        { label: 'EXEC',        w: 26,  get: r => r.is_executive ? 'Yes' : '—' },
+        { label: 'PHONE',       w: 72,  get: r => r.phone || '—' },
+        { label: 'TIME IN',     w: 48,  get: r => r.marked_at ? r.marked_at.split(' ')[1] || '—' : '—' },
+      ], present, ML, 17, (r, i) => r.is_first_timer ? '#fef3c7' : (i % 2 === 0 ? '#ffffff' : '#f5f3ff'))
 
       doc.y += 12
     }
@@ -303,8 +321,9 @@ app.get('/api/admin/pdf/:date', adminOnly, async (req, res) => {
       pdfTable(doc, [
         { label: '#',           w: 22,  get: (_, i) => String(i + 1) },
         { label: 'MEMBER ID',   w: 88,  get: r => r.member_id },
-        { label: 'FULL NAME',   w: 200, get: r => r.name },
-        { label: 'CHURCH DEPT', w: 195, get: r => r.church_dept || '—' },
+        { label: 'FULL NAME',   w: 160, get: r => r.name },
+        { label: 'CHURCH DEPT', w: 150, get: r => r.church_dept || '—' },
+        { label: 'PHONE',       w: 85,  get: r => r.phone || '—' },
       ], absent, ML, 17)
     }
 
