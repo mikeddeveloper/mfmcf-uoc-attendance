@@ -984,6 +984,15 @@ input, select { font-family: inherit; }
 }
 .search-input:focus { border-color: var(--p500); box-shadow: 0 0 0 3px rgba(184,38,194,.1); }
 
+.filter-select {
+  padding: .65rem .85rem;
+  border: 1.5px solid var(--g200); border-radius: var(--r-md);
+  font-size: .82rem; outline: none; cursor: pointer;
+  background: var(--white); transition: border-color var(--ease);
+  font-family: var(--ff-body); color: var(--g500);
+}
+.filter-select:focus { border-color: var(--p500); box-shadow: 0 0 0 3px rgba(184,38,194,.1); }
+
 .abtn {
   display: inline-flex; align-items: center; gap: .4rem;
   padding: .62rem 1.1rem; border-radius: var(--r-md);

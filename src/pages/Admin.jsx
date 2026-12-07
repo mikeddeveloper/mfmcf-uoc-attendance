@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, CalendarCheck, FileBarChart2,
   LogOut, Search, Download, Trash2, CheckCircle2, XCircle,
-  Copy, QrCode, CalendarDays, UserCheck, UserX, RefreshCw, Sparkles,
+  Copy, QrCode, CalendarDays, UserCheck, UserX, RefreshCw, Sparkles, Cake,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
 
@@ -33,9 +33,46 @@ function meetingLabel(dateStr) {
 const TODAY         = new Date().toLocaleString('sv-SE', { timeZone: 'Africa/Lagos' }).split(' ')[0]
 const MANUAL_PREFIX = `MFMC-${new Date().getFullYear()}-`
 
+const LEVELS = [
+  '100 Level', '200 Level', '300 Level', '400 Level',
+  '500 Level', '600 Level', '700 Level', 'Masters', 'PhD', 'Not a Student',
+]
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+
 const fmtDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', {
   weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
 })
+
+// Member's registration date as a Lagos-local YYYY-MM-DD, for grouping by Sunday
+const memberJoinDate = m => m.created_at
+  ? new Date(m.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
+  : null
+
+function exportCsvFile(filename, csv) {
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url  = URL.createObjectURL(blob)
+  const a    = document.createElement('a')
+  a.href = url; a.download = filename
+  document.body.appendChild(a); a.click(); a.remove()
+  URL.revokeObjectURL(url)
+}
+
+function membersToCsv(list) {
+  const header = 'Member ID,Name,Phone,Hostel/Address,Church Dept,School Dept,Level,Birthday,Joined\r\n'
+  const rows = list.map(m =>
+    [
+      m.member_id, m.name, m.phone || '', m.hostel || '',
+      m.church_dept || '', m.school_dept || '', m.level || '', m.birthday || '',
+      memberJoinDate(m) || '',
+    ]
+    .map(v => `"${String(v).replace(/"/g, '""')}"`)
+    .join(',')
+  ).join('\r\n')
+  return header + rows
+}
 
 export default function Admin() {
   const navigate = useNavigate()
@@ -43,6 +80,9 @@ export default function Admin() {
   const [members, setMembers]   = useState([])
   const [dates, setDates]       = useState([])
   const [search, setSearch]     = useState('')
+  const [levelFilter, setLevelFilter] = useState('')
+  const [monthFilter, setMonthFilter] = useState('')
+  const [newMemDate, setNewMemDate]   = useState(TODAY)
   const [attDate, setAttDate]   = useState(TODAY)
   const [attRows, setAttRows]   = useState(null)
   const [attLoading, setAttLoading] = useState(false)
@@ -175,16 +215,20 @@ export default function Admin() {
   }
 
   const todayCount    = dates.find(d => d.date === TODAY)?.count ?? 0
+  const filtersActive = Boolean(search || levelFilter || monthFilter)
   const filteredM     = members.filter(m =>
-    !search ||
-    m.name.toLowerCase().includes(search.toLowerCase()) ||
-    m.member_id.toLowerCase().includes(search.toLowerCase()) ||
-    (m.church_dept || '').toLowerCase().includes(search.toLowerCase()) ||
-    (m.school_dept || '').toLowerCase().includes(search.toLowerCase())
+    (!search ||
+      m.name.toLowerCase().includes(search.toLowerCase()) ||
+      m.member_id.toLowerCase().includes(search.toLowerCase()) ||
+      (m.church_dept || '').toLowerCase().includes(search.toLowerCase()) ||
+      (m.school_dept || '').toLowerCase().includes(search.toLowerCase())) &&
+    (!levelFilter || m.level === levelFilter) &&
+    (!monthFilter || (m.birthday || '').trim().endsWith(monthFilter))
   )
-  const attPresent     = attRows?.filter(r => r.present) ?? []
-  const attAbsent      = attRows?.filter(r => !r.present) ?? []
-  const attFirstTimers = attRows?.filter(r => r.is_first_timer) ?? []
+  const attPresent       = attRows?.filter(r => r.present) ?? []
+  const attAbsent        = attRows?.filter(r => !r.present) ?? []
+  const attFirstTimers   = attRows?.filter(r => r.is_first_timer) ?? []
+  const newMembersOnDate = members.filter(m => memberJoinDate(m) === newMemDate)
 
   const TABS = [
     { id: 'dashboard',  label: 'Dashboard',  Icon: LayoutDashboard },
@@ -358,14 +402,27 @@ export default function Admin() {
                     value={search} onChange={e => setSearch(e.target.value)}
                   />
                 </div>
-                <a href={downloadUrl('/api/admin/csv/members')} className="abtn abtn-green">
+                <select className="filter-select" value={levelFilter} onChange={e => setLevelFilter(e.target.value)}>
+                  <option value="">All Levels</option>
+                  {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
+                </select>
+                <select className="filter-select" value={monthFilter} onChange={e => setMonthFilter(e.target.value)}>
+                  <option value="">All Birthdays</option>
+                  {MONTHS.map(mo => <option key={mo} value={mo}>Born in {mo}</option>)}
+                </select>
+                <button className="abtn abtn-green"
+                        onClick={() => exportCsvFile(
+                          filtersActive ? 'mfmcf-members-filtered.csv' : 'mfmcf-members.csv',
+                          membersToCsv(filteredM)
+                        )}>
                   <Download size={13} /> CSV
-                </a>
+                </button>
               </div>
 
-              {search && (
+              {filtersActive && (
                 <p style={{ fontSize:'.75rem', color:'var(--g400)', marginBottom:'.75rem' }}>
                   Showing {filteredM.length} of {members.length} members
+                  {(levelFilter || monthFilter) && ' — CSV export will match this filter'}
                 </p>
               )}
 
@@ -377,7 +434,8 @@ export default function Admin() {
                         <th>Member ID</th><th>Name</th><th>Phone</th>
                         <th>Hostel / Address</th>
                         <th>Church Dept</th><th>School Dept</th><th>Level</th>
-                        <th>Birthday</th><th>Joined</th><th></th>
+                        <th><Cake size={12} style={{ verticalAlign:'-2px', marginRight:'.25rem' }} />Birthday</th>
+                        <th>Joined</th><th></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -394,7 +452,7 @@ export default function Admin() {
                             <td>{m.level || '—'}</td>
                             <td style={{ color:'var(--g500)' }}>{m.birthday || '—'}</td>
                             <td style={{ fontSize:'.75rem', color:'var(--g400)', whiteSpace:'nowrap' }}>
-                              {m.created_at?.split(' ')[0] || '—'}
+                              {memberJoinDate(m) || '—'}
                             </td>
                             <td>
                               <button className="del-btn"
@@ -621,6 +679,61 @@ export default function Admin() {
                       <Download size={13} /> Download PDF
                     </button>
                   </div>
+                </div>
+              </div>
+
+              <div className="sec">
+                <div className="sec-head"><h3><Sparkles size={15} /> New Members Report</h3></div>
+                <div className="sec-body">
+                  <p style={{ fontSize:'.875rem', color:'var(--g500)', marginBottom:'1rem' }}>
+                    See everyone who registered as a new member on a given Sunday (or any day).
+                  </p>
+                  <div className="date-row">
+                    <input type="date" value={newMemDate} onChange={e => setNewMemDate(e.target.value)} />
+                    <button className="abtn abtn-green"
+                            disabled={!newMembersOnDate.length}
+                            onClick={() => exportCsvFile(`mfmcf-new-members-${newMemDate}.csv`, membersToCsv(newMembersOnDate))}>
+                      <Download size={13} /> CSV
+                    </button>
+                  </div>
+
+                  {newMembersOnDate.length === 0 ? (
+                    <p style={{ fontSize:'.8rem', color:'var(--g400)' }}>
+                      No new members registered on {fmtDate(newMemDate)}.
+                    </p>
+                  ) : (
+                    <>
+                      <div style={{
+                        background:'linear-gradient(90deg,#fef3c7,#fde68a)', border:'1px solid #fbbf24',
+                        borderRadius:'var(--r-md)', padding:'.55rem .9rem', marginBottom:'.75rem',
+                        display:'flex', alignItems:'center', gap:'.5rem',
+                      }}>
+                        <Sparkles size={15} color="#92400e" />
+                        <span style={{ fontWeight:700, color:'#78350f', fontSize:'.82rem' }}>
+                          {newMembersOnDate.length} new member{newMembersOnDate.length > 1 ? 's' : ''} on {fmtDate(newMemDate)}
+                        </span>
+                      </div>
+                      <div className="tbl-wrap">
+                        <table>
+                          <thead>
+                            <tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Church Dept</th><th>Level</th><th>Birthday</th></tr>
+                          </thead>
+                          <tbody>
+                            {newMembersOnDate.map(m => (
+                              <tr key={m.member_id}>
+                                <td><span className="chip">{m.member_id}</span></td>
+                                <td><strong>{m.name}</strong></td>
+                                <td style={{ color:'var(--g500)' }}>{m.phone || '—'}</td>
+                                <td>{m.church_dept || '—'}</td>
+                                <td>{m.level || '—'}</td>
+                                <td style={{ color:'var(--g500)' }}>{m.birthday || '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
