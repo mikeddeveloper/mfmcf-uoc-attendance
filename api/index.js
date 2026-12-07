@@ -297,14 +297,15 @@ app.get('/api/admin/pdf/:date', adminOnly, async (req, res) => {
       pdfTable(doc, [
         { label: '#',           w: 18,  get: (_, i) => String(i + 1) },
         { label: 'MEMBER ID',   w: 78,  get: r => r.member_id },
-        { label: 'FULL NAME',   w: 130, get: r => r.is_first_timer ? `${r.name}  *NEW*` : r.name,
+        { label: 'FULL NAME',   w: 118, get: r => r.is_first_timer ? `${r.name}  *NEW*` : r.name,
           color: r => r.is_first_timer ? '#92400e' : '#0f172a',
           bold:  r => !!r.is_first_timer },
-        { label: 'CHURCH DEPT', w: 78,  get: r => r.church_dept || '—' },
-        { label: 'GROUP(S)',    w: 55,  get: r => (r.groups || []).join(', ') || '—' },
+        { label: 'CHURCH DEPT', w: 65,  get: r => r.church_dept || '—' },
+        { label: 'LEVEL',       w: 49,  get: r => r.level || '—' },
+        { label: 'GROUP(S)',    w: 45,  get: r => (r.groups || []).join(', ') || '—' },
         { label: 'EXEC',        w: 26,  get: r => r.is_executive ? 'Yes' : '—' },
-        { label: 'PHONE',       w: 72,  get: r => r.phone || '—' },
-        { label: 'TIME IN',     w: 48,  get: r => r.marked_at ? r.marked_at.split(' ')[1] || '—' : '—' },
+        { label: 'PHONE',       w: 64,  get: r => r.phone || '—' },
+        { label: 'TIME IN',     w: 42,  get: r => r.marked_at ? r.marked_at.split(' ')[1] || '—' : '—' },
       ], present, ML, 17, (r, i) => r.is_first_timer ? '#fef3c7' : (i % 2 === 0 ? '#ffffff' : '#f5f3ff'))
 
       doc.y += 12
@@ -321,9 +322,10 @@ app.get('/api/admin/pdf/:date', adminOnly, async (req, res) => {
       pdfTable(doc, [
         { label: '#',           w: 22,  get: (_, i) => String(i + 1) },
         { label: 'MEMBER ID',   w: 88,  get: r => r.member_id },
-        { label: 'FULL NAME',   w: 160, get: r => r.name },
-        { label: 'CHURCH DEPT', w: 150, get: r => r.church_dept || '—' },
-        { label: 'PHONE',       w: 85,  get: r => r.phone || '—' },
+        { label: 'FULL NAME',   w: 140, get: r => r.name },
+        { label: 'CHURCH DEPT', w: 120, get: r => r.church_dept || '—' },
+        { label: 'LEVEL',       w: 60,  get: r => r.level || '—' },
+        { label: 'PHONE',       w: 75,  get: r => r.phone || '—' },
       ], absent, ML, 17)
     }
 

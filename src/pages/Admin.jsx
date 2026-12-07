@@ -640,13 +640,13 @@ export default function Admin() {
                     <div className="tbl-wrap">
                       <table>
                         <thead>
-                          <tr><th>#</th><th>Member ID</th><th>Name / Role</th><th>Phone</th><th>Church Dept</th><th>Status</th><th>Time</th></tr>
+                          <tr><th>#</th><th>Member ID</th><th>Name / Role</th><th>Phone</th><th>Church Dept</th><th>Level</th><th>Status</th><th>Time</th></tr>
                         </thead>
                         <tbody>
                           {attLoading
-                            ? <tr><td colSpan={7} className="state-loading">Loading…</td></tr>
+                            ? <tr><td colSpan={8} className="state-loading">Loading…</td></tr>
                             : displayedAttRows.length === 0
-                            ? <tr><td colSpan={7} className="state-empty">No members match this filter.</td></tr>
+                            ? <tr><td colSpan={8} className="state-empty">No members match this filter.</td></tr>
                             : displayedAttRows.map((r, i) => (
                               <tr key={r.member_id}
                                   style={{ background: r.is_first_timer ? 'rgba(251,191,36,.12)' : r.present ? 'rgba(22,163,74,.04)' : undefined }}>
@@ -672,6 +672,7 @@ export default function Admin() {
                                 </td>
                                 <td style={{ color:'var(--g500)', fontSize:'.8rem' }}>{r.phone || '—'}</td>
                                 <td style={{ color:'var(--g500)' }}>{r.church_dept || '—'}</td>
+                                <td style={{ color:'var(--g500)' }}>{r.level || '—'}</td>
                                 <td>
                                   <span className={`chip ${r.present ? 'chip-green' : 'chip-red'}`}>
                                     {r.present ? 'Present' : 'Absent'}
